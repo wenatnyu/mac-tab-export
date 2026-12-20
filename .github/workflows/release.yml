@@ -1,0 +1,41 @@
+name: Publish macOS release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check release tag and notes
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -s "releases/$GITHUB_REF_NAME.md"
+      - name: Run local browser simulations and export tests
+        run: bash build.sh test
+      - name: Build and verify the universal app
+        run: |
+          bash build.sh universal
+          cd build
+          shasum -a 256 -c SHA256SUMS.txt
+          ditto -x -k MacTabExport-universal.zip "$RUNNER_TEMP/verify"
+          app="$RUNNER_TEMP/verify/标签页导出.app"
+          codesign --verify --deep --strict --all-architectures "$app"
+          lipo "$app/Contents/MacOS/TabExport" -verify_arch arm64 x86_64
+      - name: Publish app and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Mac Tab Export · 标签页导出 $GITHUB_REF_NAME" \
+            --notes-file "releases/$GITHUB_REF_NAME.md" \
+            build/MacTabExport-universal.zip build/SHA256SUMS.txt
