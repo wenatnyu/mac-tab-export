@@ -71,3 +71,9 @@ open "build/标签页导出.app"
 测试使用模拟数据及进程内的 Apple 事件接收器，不会读取或关闭真实标签页。默认只为本机架构编译。执行 `bash build.sh universal` 可在 `build/` 下生成双架构 ZIP 和 `SHA256SUMS.txt`。重新构建后，系统可能再次请求自动化权限。
 
 本项目适配的 Genspark 应用标识是 `ai.mainfunc.genspark.browser.beta`。若安装的发行版使用其他标识，可调整 `Sources/Export.swift` 后重新构建。
+
+## 发布版本
+
+维护者在 `releases/` 下新增与版本号对应的说明文件，例如 `v1.1.0.md`。将相应的 `vX.Y.Z` 标签推送到 GitHub 后，发布工作流会运行测试，编译双架构应用，并校验解压后的签名和架构。检查通过后，GitHub Releases 会提供应用 ZIP 和 SHA-256 校验文件。
+
+下载两个文件到同一目录后，可用 `shasum -a 256 -c SHA256SUMS.txt` 核对文件是否完整。
